@@ -1,0 +1,44 @@
+name: FC Gornica Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '7 1 * * *'
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Sync data and photos
+        if: github.event_name != 'push'
+        run: |
+          for i in 1 2 3; do
+            if node sync.mjs; then break; fi
+            if [ "$i" = 3 ]; then exit 1; fi
+            sleep 45
+          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/club.json site/press
+          if ! git diff --cached --quiet; then
+            git commit -m "Обновление матчей, отчёта и фотографий"
+            git push
+          fi
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
+        id: deployment
+
