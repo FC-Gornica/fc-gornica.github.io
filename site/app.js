@@ -242,6 +242,60 @@ function displayReport(r){
  currentReport=r.period;reportId=r.id
 }
 let editionTime=0
+const newsButton=$('#allNews'), archiveBox=$('#archiveBox'), archiveList=$('#archiveList'), monthSelect=$('#archiveMonth')
+let latestIds=new Set([2939,2938,2936]), archiveItems=null, archiveVersion=-1
+function displayArchive(){
+ const selectedMonth=monthSelect.value||''
+ const rows=archiveItems.filter(p=>!latestIds.has(p.id)&&p.date.startsWith(selectedMonth))
+ archiveList.replaceChildren(...rows.map(p=>{
+  const link=element('a')
+  link.href='https://t.me/fcgornica/'+p.id
+  const date=element('time',p.date.split('-').reverse().join('.'))
+  date.dateTime=p.date
+  link.append(date,element('span',p.title))
+  return link
+ }))
+ archiveList.scrollTop=0
+}
+monthSelect.onchange=displayArchive
+async function loadArchive(){
+ if(archiveVersion===editionTime&&archiveItems){monthSelect.value='';displayArchive();return}
+ archiveList.textContent='Загружаем новости…'
+ monthSelect.disabled=true
+ if(archiveList.getAttribute('aria-busy')==='true')return
+ archiveList.setAttribute('aria-busy','true')
+ try{
+  const version=editionTime
+  const response=await fetch('./press/news.json',{cache:'no-store',signal:AbortSignal.timeout(20000)})
+  if(!response.ok)throw Error('HTTP '+response.status)
+  const {items}=await response.json()
+  archiveItems=items.filter(p=>Number.isSafeInteger(p.id)&&p.title&&/^\d{4}-\d{2}-\d{2}$/.test(p.date))
+  const months=new Set(archiveItems.filter(p=>!latestIds.has(p.id)).map(p=>p.date.slice(0,7)))
+  const option=element('option','Все месяцы')
+  option.value=''
+  monthSelect.replaceChildren(option,...Array.from(months,key=>{
+   const opt=element('option',dateRu(key+'-01',{month:'long',year:'numeric'}))
+   opt.value=key
+   return opt
+  }))
+  monthSelect.value=''
+  monthSelect.disabled=false
+  displayArchive()
+  archiveVersion=version
+ }catch{
+  const link=element('a','Открыть архив в Telegram')
+  link.href='https://t.me/s/fcgornica'
+  archiveList.replaceChildren(link)
+ }finally{archiveList.setAttribute('aria-busy','false')}
+}
+newsButton.onclick=async()=>{
+ const expand=archiveBox.hidden
+ archiveBox.hidden=!expand
+ newsButton.setAttribute('aria-expanded',String(expand))
+ newsButton.textContent=expand?'Свернуть новости':'Показать все новости'
+ if(expand)await loadArchive()
+}
+
 function showNews(news){
   if(news.checked<=editionTime||news.stories.length!==3)return
   const cards=news.stories.map((p,i)=>{
@@ -258,6 +312,8 @@ function showNews(news){
   $('.stories').replaceChildren(...cards)
   if(news.slides.length===3){slides=news.slides;slide(slideIndex)}
   editionTime=news.checked
+  latestIds=new Set(news.stories.map(p=>p.id))
+  if(!archiveBox.hidden)loadArchive()
 }
 
 // Передачи по данным клуба за зимний чемпионат 8×8. Загрузка АЛФ их не меняет.

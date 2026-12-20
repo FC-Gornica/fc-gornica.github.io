@@ -29,6 +29,10 @@ jobs:
             if [ "$i" = 3 ]; then exit 1; fi
             sleep 45
           done
+      - name: Update Telegram news archive
+        if: github.event_name != 'push'
+        continue-on-error: true
+        run: node archive.mjs 40
       - name: Check ALF squad and goals
         if: github.event_name != 'push'
         continue-on-error: true
