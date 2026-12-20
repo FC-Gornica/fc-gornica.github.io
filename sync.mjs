@@ -11,7 +11,7 @@ const data=await (await read('/club.json')).json()
 assert.ok(Date.parse(data.updated)>=Date.parse(original.updated),'Older snapshot')
 assert.ok(Array.isArray(data.sports.results)&&Array.isArray(data.sports.fixtures)&&data.sports.table.rows.length&&data.report.report.title)
 assert.ok(data.news.slides.length===3&&data.news.stories.length===3)
-if(!data.squad?.players?.length || data.squad.date<original.squad?.date)data.squad=original.squad
+data.squad=original.squad
 const keep=new Set()
 for(const x of [...data.news.stories,...data.news.slides]){
  const path=x.src

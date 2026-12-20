@@ -224,28 +224,45 @@ function showNews(news){
   editionTime=news.checked
 }
 
-let roster={"date":"2026-12-20","players":[["Ходорович Никита","gk",1],["Татарицкий Вадим","gk",0],["Талько Даниил","gk",0],["Кузьмич Роман","field",0],["Менжакин Даниил","field",0],["Кравчук Всеволод","field",0],["Шукелойть Никита","field",0],["Шукелойть Владислав","field",0],["Боднарюк Иван","field",0],["Подгайский Антон","field",0],["Торманов Ян","field",0],["Бутяновский Руслан","field",0],["Базавов Владимир","field",1],["Петрашко Виталий","field",0],["Ярохович Борис","field",0],["Боровков Алексей","field",0],["Чеславский Егор","field",1],["Неведомский Глеб","field",0],["Прима Платон","field",0],["Странадкин Матвей","field",0],["Новиков Даниил","field",0],["Гаврилов Артём","field",0],["Матсита Идимбу Пати","field",0],["Ярмошук Алексей","field",0],["Басусаби Эбенга Джонатан","field",0],["Кузнецов Тимофей","field",0],["Виговский Никита","field",0],["Данильчук Владислав","field",0],["Борисевич Матвей","field",0],["Кузьмич Артур","field",4]]}, squadFilter=0
+// Передачи по данным клуба за зимний чемпионат 8×8. Загрузка АЛФ их не меняет.
+const clubAssists=new Map([
+ ['Шукелойть Владислав',1],
+ ['Татарицкий Вадим',1],
+ ['Новиков Даниил',2],
+ ['Боровков Алексей',1]
+])
+let roster={"date":"2026-12-20","players":[["Ходорович Никита","gk",1,80],["Татарицкий Вадим","gk",0,80],["Талько Даниил","gk",0,0],["Кузьмич Роман","field",0,40],["Менжакин Даниил","field",0,40],["Кравчук Всеволод","field",0,80],["Шукелойть Никита","field",0,80],["Шукелойть Владислав","field",0,40],["Боднарюк Иван","field",0,80],["Подгайский Антон","field",0,0],["Торманов Ян","field",0,0],["Бутяновский Руслан","field",0,40],["Базавов Владимир","field",1,80],["Петрашко Виталий","field",0,0],["Ярохович Борис","field",0,0],["Боровков Алексей","field",0,80],["Чеславский Егор","field",1,40],["Неведомский Глеб","field",0,120],["Прима Платон","field",0,0],["Странадкин Матвей","field",0,0],["Новиков Даниил","field",0,120],["Гаврилов Артём","field",0,0],["Матсита Идимбу Пати","field",0,80],["Ярмошук Алексей","field",0,80],["Басусаби Эбенга Джонатан","field",0,80],["Кузнецов Тимофей","field",0,80],["Виговский Никита","field",0,0],["Данильчук Владислав","field",0,120],["Борисевич Матвей","field",0,0],["Кузьмич Артур","field",4,120]]}, squadFilter=0
 function updateSquad(data){
- if(!data?.players?.length||data.date<roster.date)return
+ if(!data?.players?.length||data.date<roster.date||!data.players.every(p=>Number.isInteger(p[3])))return
  roster=data
  renderSquad()
 }
 function renderSquad(){
- const all=roster.players
+ const all=roster.players.map(([name,role,g,m])=>{
+  const a=clubAssists.get(name)||0
+  return {name,role,g,m,a,total:g+a}
+ }).sort((x,y)=>y.total-x.total||x.name.localeCompare(y.name,'ru'))
  $('#squadCount').textContent=all.length
- $('#goalCount').textContent=all.reduce((total,x)=>total+x[2],0)
+ $('#goalCount').textContent=all.reduce((s,p)=>s+p.g,0)
+ $('#assistCount').textContent=all.reduce((s,p)=>s+p.a,0)
  $('#squadDate').textContent='АЛФ на '+roster.date.split('-').reverse().join('.')
- const rows=all.filter(([,role,g])=>[true,role==='gk',role==='field',g>0][squadFilter])
- rows.sort((a,b)=>b[2]-a[2]||a[0].localeCompare(b[0],'ru'))
- $('#players').replaceChildren(...rows.map(([name,role,g])=>{
-  const li=element('li','',g?'scored':'')
-  const tag=element('span',role==='gk'?'ВР':'ПЛ','role')
-  tag.title=role==='gk'?'Вратарь':'Полевой игрок'
+ let rank=0
+ $('#leaders').replaceChildren(...all.filter(p=>p.total>0).map((p,i)=>{
+  if(!i||all[i-1].total!==p.total)rank=i+1
+  const item=element('li')
+  item.append(element('span',String(rank),'place'),element('span',p.name),element('small',p.g+' + '+p.a),element('strong',String(p.total)))
+  return item
+ }))
+ const rows=all.filter(p=>[true,p.role==='gk',p.role==='field',p.g>0,p.a>0][squadFilter])
+ if(squadFilter===3)rows.sort((x,y)=>y.g-x.g)
+ if(squadFilter===4)rows.sort((x,y)=>y.a-x.a)
+ $('#players').replaceChildren(...rows.map(p=>{
+  const tr=element('tr')
+  const tag=element('td',p.role==='gk'?'ВР':'ПЛ','role')
+  tag.title=p.role==='gk'?'Вратарь':'Полевой игрок'
   tag.setAttribute('aria-label',tag.title)
-  const score=element('strong',String(g))
-  score.setAttribute('aria-label','Голов — '+g)
-  li.append(tag,element('span',name),score)
-  return li
+  tr.append(tag,element('td',p.name),element('td',String(p.m)),element('td',String(p.g)),element('td',String(p.a)),element('td',String(p.total),p.total?'point':''))
+  return tr
  }))
 }
 tabs('.squad-filter button',i=>{squadFilter=i;renderSquad()})

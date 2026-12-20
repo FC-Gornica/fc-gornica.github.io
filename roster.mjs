@@ -15,13 +15,18 @@ async function squadFromLeague(){
    for(const table of document.querySelectorAll('table')){
     const title=table.caption?.innerText||''
     const role=/Вратари/i.test(title)?'gk':/Полевые/i.test(title)?'field':null
-    if(!role||!Array.from(table.rows).some(r=>r.cells[2]?.innerText.trim()==='Голы'))continue
+    if(!role)continue
+    const header=Array.from(table.rows).find(r=>r.cells[2]?.innerText.trim()==='Голы')
+    const minutesIndex=header?Array.from(header.cells).findIndex(c=>c.innerText.trim()==='Минуты'):-1
+    if(minutesIndex<0)throw Error('Missing minutes column')
     for(const row of table.rows){
      const score=row.cells[2]?.innerText.trim()
      if(!/^\d+$/.test(score))continue
      const raw=row.cells[1].innerText.trim().split('\n')[0].trim()
      const name=raw.replace(/\s+[А-ЯЁа-яё-]+(?:вич|ич)$/u,'').trim()
-     players.push([name,role,Number(score)])
+     const minutes=row.cells[minutesIndex]?.innerText.trim()
+     if(!/^\d+$/.test(minutes))throw Error('Invalid minutes')
+     players.push([name,role,Number(score),Number(minutes)])
     }
    }
    return {count,goals,players}
@@ -35,6 +40,6 @@ async function squadFromLeague(){
 
 const data=JSON.parse(await fs.readFile('site/club.json','utf8'))
 data.squad=await squadFromLeague()
-console.log('ALF:',data.squad.date,data.squad.players.length,'players,',data.squad.players.reduce((sum,p)=>sum+p[2],0),'goals')
+console.log('ALF:',data.squad.date,data.squad.players.length,'players,',data.squad.players.reduce((sum,p)=>sum+p[2],0),'goals,',data.squad.players.reduce((sum,p)=>sum+p[3],0),'minutes')
 await fs.writeFile('site/club.json',JSON.stringify(data))
 

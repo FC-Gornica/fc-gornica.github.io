@@ -47,14 +47,29 @@
 .squad-total{background:#151615;color:#fff;padding:14px 22px;gap:20px;border-radius:6px;font-size:.9rem}
 .squad-total span+span{border-left:1px solid #ffffff44;padding-left:20px}
 .squad-total b{color:var(--gold);font-size:1.75rem}
-.squad-filter{margin:23px 0 15px;gap:4px;flex-wrap:wrap}
-.squad-filter button{padding:8px 13px;border-radius:4px;font-size:.92rem}
+.stats-layout{display:grid;grid-template-columns: minmax(350px, 2fr) minmax(0,3fr);gap:clamp(20px,3vw,48px);margin-top:28px;align-items:start}
+.goal-leaders{background:#151615;color:#fff;border-radius:8px;padding:24px;position:sticky;top:16px}
+.goal-leaders h3{font-size:clamp(1.45rem,2.1vw,2rem);color:var(--gold);margin-bottom:20px}
+.goal-leaders ol{padding:0;margin:0;list-style:none}
+.goal-leaders li,.leader-key{display:grid;grid-template-columns:34px 1fr 48px 36px;gap:7px;align-items:center;text-align:center;font-variant-numeric:tabular-nums}
+.goal-leaders li{padding:10px 0;border-top:1px solid #ffffff24;font-size:.95rem;font-weight:bold}
+.goal-leaders span:nth-child(2){text-align:left}
+.leader-key,.goal-leaders small,.goal-leaders p,.place{color:#c6c3bd;font-weight:400}
+.leader-key{padding-bottom:8px;font-size:.68rem;text-transform:uppercase}
+.goal-leaders strong{font:700 1.24rem Oswald,sans-serif;color:var(--gold)}
+.goal-leaders li:first-child strong{background:var(--gold);color:#141414;border-radius:4px}
+.goal-leaders p{margin:18px 0 0;font-size:.82rem;line-height:1.55}
+.squad-filter{margin:0 0 12px;gap:4px;flex-wrap:wrap}
+.squad-filter button{padding:8px 11px;border-radius:4px;font-size:.9rem}
 .squad-filter .active{color:white;background:#151615}
-#players{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px 18px;list-style:none;padding:0;margin:0}
-#players li{background:white;display:grid;grid-template-columns:30px 1fr 32px;align-items:center;gap:10px;padding:11px 14px;font-weight:600;overflow-wrap:anywhere}
-#players .role{font-size:.7rem;letter-spacing:.04em;color:#686457}
-#players strong{display:grid;place-items:center;min-height:30px;border-radius:4px;color:#777;font-variant-numeric:tabular-nums}
-#players .scored strong{background:var(--gold);color:#171717}
-@media(max-width:1050px){#players{grid-template-columns:repeat(2,minmax(0,1fr))}header nav{gap:14px;font-size:.85rem}}
+.squad-sheet table{font-variant-numeric:tabular-nums}
+.squad-sheet td{background:#fff;font-size:.94rem}
+.squad-sheet td:nth-child(2){font-weight:600;overflow-wrap:anywhere}
+.squad-sheet td:nth-child(n+3){width:10%}
+.squad-sheet td.point{background:#f1dfc4}
+.squad-sheet .role{font-size:.7rem;width:7%;color:#686457}
+@media(max-width:1050px){header nav{gap:14px;font-size:.85rem}}
 @media(max-width:850px) and (min-width:741px){header .tg{font-size:0;gap:0;padding:9px}header .brand{font-size:1.1rem}}
-@media(max-width:740px){.squad{padding-bottom:40px}.squad-total{width:100%;justify-content:space-evenly;padding:10px}.squad-filter{margin-top:16px;gap:0;justify-content:space-between}.squad-filter button{padding:8px 6px;font-size:.82rem}#players{grid-template-columns:1fr}#players li{font-size:.94rem;padding:9px 12px}}
+@media(max-width:920px){.stats-layout{grid-template-columns:1fr}.goal-leaders{position:static;padding:18px}.goal-leaders li{padding:7px 0}}
+@media(max-width:740px){.squad{padding-bottom:40px}.squad-total{width:100%;justify-content:space-around;padding:10px 6px;gap:4px;font-size:.77rem}.squad-total span{gap:5px}.squad-total span+span{padding-left:9px}.squad-total b{font-size:1.3rem}.squad-filter button{padding:7px 8px;font-size:.81rem}.squad-sheet td{font-size:.82rem}.squad-sheet td:nth-child(n+3){width:11%}.squad-sheet td:last-child{width:14%}.squad-sheet .role{font-size:.62rem}.goal-leaders li{font-size:.85rem}.stats-layout{margin-top:18px}.goal-leaders li,.leader-key{gap:3px}}
+
