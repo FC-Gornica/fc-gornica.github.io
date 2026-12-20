@@ -137,9 +137,21 @@ let football={
 }
 let selected=0,revision=-1,active
 const dateRu=(date,opts)=>new Date(date).toLocaleDateString('ru-RU',{timeZone:'Europe/Minsk',...opts})
+const expandedGames=[false,false]
+const toggleGames=$('#allGames')
+toggleGames.onclick=()=>{
+ expandedGames[selected]=!expandedGames[selected]
+ results()
+}
 function results(){
  const list=football.results.filter(x=>x.kind===(selected?'phygital':'alf'))
- $('#games').replaceChildren(...list.map(m=>{
+ list.sort((a,b)=>b.date.localeCompare(a.date))
+ const expanded=expandedGames[selected]&&list.length>3
+ toggleGames.hidden=list.length<=3
+ toggleGames.setAttribute('aria-expanded',String(expanded))
+ toggleGames.textContent=expanded?'Свернуть матчи':'Показать все матчи'
+ const visible=expanded?list:list.slice(0,3)
+ $('#games').replaceChildren(...visible.map(m=>{
   const link=element(m.url?'a':'div','','result'+(m.us>m.them?' won':''))
   if(m.url)link.href=m.url
   link.append(element('small',m.date.split('-').reverse().join('.')),element('span','Горница','home'),element('b',m.us+' : '+m.them),element('span',m.opponent==='MNK'?'МНК':m.opponent))
