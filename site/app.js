@@ -224,7 +224,34 @@ function showNews(news){
   editionTime=news.checked
 }
 
-const feeds={sports:displaySports,report:data=>displayReport(data.report),news:showNews}
+let roster={"date":"2026-12-20","players":[["Ходорович Никита","gk",1],["Татарицкий Вадим","gk",0],["Талько Даниил","gk",0],["Кузьмич Роман","field",0],["Менжакин Даниил","field",0],["Кравчук Всеволод","field",0],["Шукелойть Никита","field",0],["Шукелойть Владислав","field",0],["Боднарюк Иван","field",0],["Подгайский Антон","field",0],["Торманов Ян","field",0],["Бутяновский Руслан","field",0],["Базавов Владимир","field",1],["Петрашко Виталий","field",0],["Ярохович Борис","field",0],["Боровков Алексей","field",0],["Чеславский Егор","field",1],["Неведомский Глеб","field",0],["Прима Платон","field",0],["Странадкин Матвей","field",0],["Новиков Даниил","field",0],["Гаврилов Артём","field",0],["Матсита Идимбу Пати","field",0],["Ярмошук Алексей","field",0],["Басусаби Эбенга Джонатан","field",0],["Кузнецов Тимофей","field",0],["Виговский Никита","field",0],["Данильчук Владислав","field",0],["Борисевич Матвей","field",0],["Кузьмич Артур","field",4]]}, squadFilter=0
+function updateSquad(data){
+ if(!data?.players?.length||data.date<roster.date)return
+ roster=data
+ renderSquad()
+}
+function renderSquad(){
+ const all=roster.players
+ $('#squadCount').textContent=all.length
+ $('#goalCount').textContent=all.reduce((total,x)=>total+x[2],0)
+ $('#squadDate').textContent='АЛФ на '+roster.date.split('-').reverse().join('.')
+ const rows=all.filter(([,role,g])=>[true,role==='gk',role==='field',g>0][squadFilter])
+ rows.sort((a,b)=>b[2]-a[2]||a[0].localeCompare(b[0],'ru'))
+ $('#players').replaceChildren(...rows.map(([name,role,g])=>{
+  const li=element('li','',g?'scored':'')
+  const tag=element('span',role==='gk'?'ВР':'ПЛ','role')
+  tag.title=role==='gk'?'Вратарь':'Полевой игрок'
+  tag.setAttribute('aria-label',tag.title)
+  const score=element('strong',String(g))
+  score.setAttribute('aria-label','Голов — '+g)
+  li.append(tag,element('span',name),score)
+  return li
+ }))
+}
+tabs('.squad-filter button',i=>{squadFilter=i;renderSquad()})
+
+
+const feeds={squad:updateSquad,sports:displaySports,report:data=>displayReport(data.report),news:showNews}
 
 function setCalendar(m){
  if(!m)return new Response('Матч пока не назначен',{status:404})
