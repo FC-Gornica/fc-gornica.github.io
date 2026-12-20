@@ -28,7 +28,7 @@ let football={
       "opponent": "Минск",
       "home": false,
       "venue": "Футбольный манеж (поле 3)",
-      "url": "https://www.alfoot.net/tournaments/?func=showPlan&mode=1&p=244"
+      "url": "https://t.me/ALFMinsk/5900"
     }
   ],
   "results": [
@@ -37,23 +37,7 @@ let football={
       "opponent": "Маланка",
       "us": 3,
       "them": 2,
-      "url": "https://t.me/fcgornica/2899",
-      "kind": "alf"
-    },
-    {
-      "date": "2026-12-04",
-      "opponent": "Минрайтеплосеть",
-      "us": 3,
-      "them": 5,
-      "url": "https://t.me/fcgornica/2850",
-      "kind": "alf"
-    },
-    {
-      "date": "2026-11-20",
-      "opponent": "Маяк",
-      "us": 2,
-      "them": 3,
-      "url": "https://t.me/fcgornica/2820",
+      "url": "https://www.alfoot.net/tournaments/?func=showPlan&mode=1&p=244",
       "kind": "alf"
     },
     {
@@ -70,6 +54,36 @@ let football={
       "us": 0,
       "them": 6,
       "url": "https://t.me/fcgornica/2897",
+      "kind": "phygital"
+    },
+    {
+      "date": "2026-12-04",
+      "opponent": "Минрайтеплосеть",
+      "us": 3,
+      "them": 5,
+      "url": "https://www.alfoot.net/tournaments/?func=showPlan&mode=1&p=244",
+      "kind": "alf"
+    },
+    {
+      "date": "2026-11-20",
+      "opponent": "Маяк",
+      "us": 2,
+      "them": 3,
+      "url": "https://www.alfoot.net/tournaments/?func=showPlan&mode=1&p=244",
+      "kind": "alf"
+    },
+    {
+      "date": "2026-11-15",
+      "opponent": "МНК",
+      "us": 0,
+      "them": 4,
+      "kind": "phygital"
+    },
+    {
+      "date": "2026-11-15",
+      "opponent": "Динамит",
+      "us": 1,
+      "them": 3,
       "kind": "phygital"
     }
   ],
@@ -109,16 +123,26 @@ let football={
         3
       ]
     ]
-  }
+  },
+  "checked": 1797787516057,
+  "ALFMinsk": 5930,
+  "fcgornica": 2939,
+  "channels": [
+    true,
+    true
+  ],
+  "league": false,
+  "revision": 7,
+  "reviewed": 1797770632218
 }
 let selected=0,revision=-1,active
 const dateRu=(date,opts)=>new Date(date).toLocaleDateString('ru-RU',{timeZone:'Europe/Minsk',...opts})
 function results(){
  const list=football.results.filter(x=>x.kind===(selected?'phygital':'alf'))
  $('#games').replaceChildren(...list.map(m=>{
-  const link=element('a','','result'+(m.us>m.them?' won':''))
-  link.href=m.url
-  link.append(element('small',m.date.split('-').reverse().join('.')),'Горница',element('b',m.us+' : '+m.them),element('span',m.opponent))
+  const link=element(m.url?'a':'div','','result'+(m.us>m.them?' won':''))
+  if(m.url)link.href=m.url
+  link.append(element('small',m.date.split('-').reverse().join('.')),element('span','Горница','home'),element('b',m.us+' : '+m.them),element('span',m.opponent==='MNK'?'МНК':m.opponent))
   return link
  }))
 }
@@ -140,7 +164,7 @@ function next(){
  $('.count').hidden=!m
  $('.cta').lastChild.textContent=m?'Ближайший матч':'Матчи клуба'
  label.textContent='Следующий матч · АЛФ 8×8'
- if(m)setCalendar(m)
+
  label.href=m?.url||'https://t.me/fcgornica'
  if(!m){
   $('#next h3').textContent='Дата уточняется'
@@ -270,16 +294,14 @@ tabs('.squad-filter button',i=>{squadFilter=i;renderSquad()})
 
 const feeds={squad:updateSquad,sports:displaySports,report:data=>displayReport(data.report),news:showNews}
 
-function setCalendar(m){
- if(!m)return new Response('Матч пока не назначен',{status:404})
- const fmt=n=>new Date(n).toISOString().replace(/[-:]/g,'').slice(0,15)+'Z'
- const esc=s=>s.replace(/([\\;,])/g,'\\$1')
- const teams=m.home?'Горница — '+m.opponent:m.opponent+' — Горница'
- const body=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//FC Gornica//ALF//RU','BEGIN:VEVENT','UID:'+fmt(m.at)+'@fcgornica','DTSTAMP:'+fmt(Date.now()),'DTSTART:'+fmt(m.at),'SUMMARY:'+esc(teams)+' (АЛФ 8×8)','LOCATION:'+esc(m.venue),'URL:'+m.url,'END:VEVENT','END:VCALENDAR',''].join('\r\n')
- 
- const link=document.querySelector('.calendar')
- link.href='data:text/calendar;charset=utf-8,'+encodeURIComponent(body)
- link.download='match.ics'
+const teamPanel=$('#teamPanel')
+$('#openTeam').onclick=()=>{
+ teamPanel.showModal()
+ teamPanel.scrollTop=0
+}
+$('#closeTeam').onclick=()=>teamPanel.close()
+teamPanel.onclick=e=>{
+ if(e.target===teamPanel&&e.clientX<teamPanel.getBoundingClientRect().left)teamPanel.close()
 }
 const clubDay=()=>new Date(Date.now()-3600000).toISOString().slice(0,10)
 let lastDay='',busy=false,timer,attempt=0

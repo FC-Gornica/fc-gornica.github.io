@@ -11,6 +11,13 @@ const data=await (await read('/club.json')).json()
 assert.ok(Date.parse(data.updated)>=Date.parse(original.updated),'Older snapshot')
 assert.ok(Array.isArray(data.sports.results)&&Array.isArray(data.sports.fixtures)&&data.sports.table.rows.length&&data.report.report.title)
 assert.ok(data.news.slides.length===3&&data.news.stories.length===3)
+for(const [opponent,us,them] of [['МНК',0,4],['Динамит',1,3]]){
+ const same=x=>x.kind==='phygital'&&x.date==='2026-11-15'&&x.opponent.replace(/^MNK$/i,'МНК')===opponent
+ const prior=data.sports.results.find(same)
+ data.sports.results=data.sports.results.filter(x=>!same(x))
+ data.sports.results.push({...prior,date:'2026-11-15',opponent,us,them,kind:'phygital'})
+}
+data.sports.results.sort((a,b)=>b.date.localeCompare(a.date))
 data.squad=original.squad
 const keep=new Set()
 for(const x of [...data.news.stories,...data.news.slides]){
