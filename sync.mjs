@@ -1,3 +1,4 @@
+import {preserve} from './calendar.mjs'
 import fs from 'node:fs/promises'
 import assert from 'node:assert/strict'
 const base='https://fcgornica-minsk.pages.dev'
@@ -17,6 +18,7 @@ for(const [opponent,us,them] of [['МНК',0,4],['Динамит',1,3]]){
  data.sports.results=data.sports.results.filter(x=>!same(x))
  data.sports.results.push({...prior,date:'2026-11-15',opponent,us,them,kind:'phygital'})
 }
+preserve(data,original)
 data.sports.results.sort((a,b)=>b.date.localeCompare(a.date))
 data.squad=original.squad
 if(!data.status.table||original.sports.table.date>=data.sports.table.date){

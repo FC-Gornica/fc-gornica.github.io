@@ -22,6 +22,8 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - name: Sync data and photos
+        id: mirror
+        continue-on-error: true
         if: github.event_name != 'push'
         run: |
           for i in 1 2 3; do
@@ -40,6 +42,11 @@ jobs:
         run: |
           npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
           node standings.mjs
+      - name: Check ALF matches
+        if: github.event_name != 'push'
+        id: matches
+        continue-on-error: true
+        run: node matches.mjs
       - name: Check ALF squad and goals
         if: github.event_name != 'push'
         continue-on-error: true
@@ -60,8 +67,8 @@ jobs:
           path: site
       - uses: actions/deploy-pages@v4
         id: deployment
-      - name: Report failed standings refresh
-        if: steps.standings.outcome == 'failure'
+      - name: Report failed updates
+        if: steps.standings.outcome == 'failure' || steps.matches.outcome == 'failure' || steps.mirror.outcome == 'failure'
         run: |
-          echo "::error::Таблица АЛФ не обновилась. На сайте сохранена предыдущая версия."
+          echo "::error::Не все источники обновились. Проверьте результаты шагов синхронизации, таблицы и матчей."
           exit 1
