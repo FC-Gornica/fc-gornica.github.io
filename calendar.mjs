@@ -11,6 +11,8 @@ export function preserve(data,original,now=Date.now()){
  s.results=[...s.results.filter(m=>m.kind!=='alf'),...results.values()]
  const known=old.fixtures.filter(m=>m.url===url&&Date.parse(m.at)>now&&!results.has(key(m)))
  s.fixtures=[...known,...s.fixtures.filter(m=>Date.parse(m.at)>now&&!results.has(key(m))&&!known.some(x=>x.opponent===m.opponent||x.at===m.at))]
+ s.awaiting=[...(old.awaiting||[]),...old.fixtures].filter(m=>Date.parse(m.at)<=now&&now-Date.parse(m.at)<18*3600000&&results.get(key(m))?.url!==url)
+ if(old.lastFinal)s.lastFinal=old.lastFinal
  data.matchesChecked=original.matchesChecked
  data.status.matches=false
 }
@@ -55,6 +57,7 @@ export function mergeCalendar(data,games,now=Date.now()){
    ![...future.values()].some(f=>f.at===m.at||clean(m.opponent)===f.opponent))
  s.fixtures=[...future.values(),...extra].sort((a,b)=>a.at.localeCompare(b.at))
  s.results=[...past.values(),...s.results.filter(m=>m.kind!=='alf')].sort((a,b)=>b.date.localeCompare(a.date))
+ s.awaiting=[...(s.awaiting||[]),...previous].filter(m=>Date.parse(m.at)<=now&&now-Date.parse(m.at)<18*3600000&&!results.has(key(m))&&!removed.has(key(m)))
  s.revision=(s.revision||0)+1
  data.matchesChecked=new Date(now).toISOString()
  data.status.matches=true

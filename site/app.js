@@ -169,13 +169,21 @@ function standings(){
   return tr
  }))
 }
+function awaitingScore(){
+ const now=Date.now()
+ return [...football.fixtures,...(football.awaiting||[])].find(m=>{
+  const age=now-Date.parse(m.at)
+  return age>=0&&age<18*3600000&&!football.results.some(r=>r.kind==='alf'&&r.date===m.at.slice(0,10)&&r.opponent===m.opponent)
+ })
+}
 function next(){
  active=football.fixtures.filter(x=>Date.parse(x.at)>Date.now()).sort((a,b)=>a.at.localeCompare(b.at))[0]
  const label=$('#fixtureLabel'),teams=$('.teams'),info=$('#next small')
- const m=active
- $('.count').hidden=!m
+ const waiting=awaitingScore()
+ const m=active||waiting
+ $('.count').hidden=!active
  $('.cta').lastChild.textContent=m?'Ближайший матч':'Матчи клуба'
- label.textContent='Следующий матч · АЛФ 8×8'
+ label.textContent=!active&&waiting?'Ждём результата · АЛФ 8×8':'Следующий матч · АЛФ 8×8'
 
  label.href=m?.url||'https://t.me/fcgornica'
  if(!m){
@@ -373,11 +381,16 @@ teamPanel.onclick=e=>{
 }
 const clubDay=()=>new Date(Date.now()-3600000).toISOString().slice(0,10)
 let lastDay='',busy=false,timer,attempt=0
+let lastScorePoll=0
 async function syncClub(){
- if(busy||navigator.onLine===false||lastDay===clubDay())return
+ const waiting=awaitingScore()
+ const age=waiting?Date.now()-Date.parse(waiting.at):0
+ const scorePoll=age>=30*60000&&Date.now()-lastScorePoll>=(age<4*3600000?25000:270000)
+ if(busy||navigator.onLine===false||document.hidden||(!scorePoll&&lastDay===clubDay()))return
+ if(scorePoll)lastScorePoll=Date.now()
  busy=true
  try{
-  const r=await fetch('./club.json',{cache:'no-store',signal:AbortSignal.timeout(15000)})
+  const r=await fetch(scorePoll?'./club.json?score='+Math.floor(Date.now()/30000):'./club.json',{cache:'no-store',signal:AbortSignal.timeout(15000)})
   if(!r.ok)throw Error('HTTP '+r.status)
   const data=await r.json()
   for(const name of Object.keys(feeds))feeds[name](data[name])
@@ -393,6 +406,7 @@ function schedule(){
  const t=Date.parse(clubDay()+'T04:00:00+03:00')+86400000
  timer=setTimeout(()=>{attempt=0;syncClub();schedule()},Math.max(500,t-Date.now()+500))
 }
+setInterval(()=>{if(awaitingScore()&&!document.hidden)syncClub()},30000)
 syncClub();schedule()
 window.addEventListener('online',syncClub)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncClub();schedule()}})
