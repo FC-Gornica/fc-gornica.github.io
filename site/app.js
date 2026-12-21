@@ -266,10 +266,10 @@ async function loadArchive(){
  archiveList.setAttribute('aria-busy','true')
  try{
   const version=editionTime
-  const response=await fetch('./press/news.json',{cache:'no-store',signal:AbortSignal.timeout(20000)})
+  const response=await fetch('./press/news.json?from=20260901',{cache:'no-store',signal:AbortSignal.timeout(20000)})
   if(!response.ok)throw Error('HTTP '+response.status)
   const {items}=await response.json()
-  archiveItems=items.filter(p=>Number.isSafeInteger(p.id)&&p.title&&/^\d{4}-\d{2}-\d{2}$/.test(p.date))
+  archiveItems=items.filter(p=>p.date>='2026-09-01'&&Number.isSafeInteger(p.id)&&p.title&&/^\d{4}-\d{2}-\d{2}$/.test(p.date))
   const months=new Set(archiveItems.filter(p=>!latestIds.has(p.id)).map(p=>p.date.slice(0,7)))
   const option=element('option','Все месяцы')
   option.value=''
