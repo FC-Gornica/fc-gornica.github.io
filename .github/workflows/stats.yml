@@ -1,0 +1,74 @@
+name: ALF match statistics
+on:
+  schedule:
+    - cron: '26 * * * *'
+  workflow_dispatch:
+    inputs:
+      resume:
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: alf-statistics
+  cancel-in-progress: false
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 325
+    env:
+      PROBE: ${{ github.event_name == 'workflow_dispatch' && !inputs.resume }}
+    outputs:
+      patch: ${{ steps.stats.outputs.patch }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: false
+      - run: node stats.test.mjs
+      - id: plan
+        run: node stats.mjs plan
+      - if: steps.plan.outputs.check == 'yes'
+        run: npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+      - id: stats
+        if: steps.plan.outputs.check == 'yes'
+        run: node stats.mjs watch
+  publish:
+    needs: watch
+    if: needs.watch.outputs.patch != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+      actions: write
+    environment: github-pages
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - id: update
+        env:
+          STATS_PATCH: ${{ needs.watch.outputs.patch }}
+        run: node stats.mjs publish
+      - if: steps.update.outputs.changed == 'yes'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/club.json
+          git commit -m "Обновление таблицы и статистики АЛФ"
+          git push
+      - uses: actions/upload-pages-artifact@v4
+        if: steps.update.outputs.changed == 'yes'
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
+        if: steps.update.outputs.changed == 'yes'
+      - if: always() && steps.update.outputs.resume == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run stats.yml --ref main -f resume=true

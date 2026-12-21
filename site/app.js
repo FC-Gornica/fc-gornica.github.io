@@ -334,6 +334,7 @@ const clubAssists=new Map([
 let roster={"date":"2026-12-20","players":[["Ходорович Никита","gk",1,80],["Татарицкий Вадим","gk",0,80],["Талько Даниил","gk",0,0],["Кузьмич Роман","field",0,40],["Менжакин Даниил","field",0,40],["Кравчук Всеволод","field",0,80],["Шукелойть Никита","field",0,80],["Шукелойть Владислав","field",0,40],["Боднарюк Иван","field",0,80],["Подгайский Антон","field",0,0],["Торманов Ян","field",0,0],["Бутяновский Руслан","field",0,40],["Базавов Владимир","field",1,80],["Петрашко Виталий","field",0,0],["Ярохович Борис","field",0,0],["Боровков Алексей","field",0,80],["Чеславский Егор","field",1,40],["Неведомский Глеб","field",0,120],["Прима Платон","field",0,0],["Странадкин Матвей","field",0,0],["Новиков Даниил","field",0,120],["Гаврилов Артём","field",0,0],["Матсита Идимбу Пати","field",0,80],["Ярмошук Алексей","field",0,80],["Басусаби Эбенга Джонатан","field",0,80],["Кузнецов Тимофей","field",0,80],["Виговский Никита","field",0,0],["Данильчук Владислав","field",0,120],["Борисевич Матвей","field",0,80],["Кузьмич Артур","field",4,120]]}, squadFilter=0
 function updateSquad(data){
  if(!data?.players?.length||data.date<roster.date||!data.players.every(p=>Number.isInteger(p[3])))return
+ if(data.date===roster.date&&JSON.stringify(data.players)===JSON.stringify(roster.players))return
  roster=data
  renderSquad()
 }
@@ -381,10 +382,15 @@ teamPanel.onclick=e=>{
 }
 const clubDay=()=>new Date(Date.now()-3600000).toISOString().slice(0,10)
 let lastDay='',busy=false,timer,attempt=0
+function recentMatchAge(){
+ const now=Date.now()
+ const ages=[...football.fixtures,...(football.awaiting||[]),football.lastFinal]
+  .map(f=>now-Date.parse(f?.at)).filter(age=>age>=0&&age<18*3600000)
+ return ages.length?Math.min(...ages):0
+}
 let lastScorePoll=0
 async function syncClub(){
- const waiting=awaitingScore()
- const age=waiting?Date.now()-Date.parse(waiting.at):0
+ const age=recentMatchAge()
  const scorePoll=age>=30*60000&&Date.now()-lastScorePoll>=(age<4*3600000?25000:270000)
  if(busy||navigator.onLine===false||document.hidden||(!scorePoll&&lastDay===clubDay()))return
  if(scorePoll)lastScorePoll=Date.now()
@@ -406,7 +412,7 @@ function schedule(){
  const t=Date.parse(clubDay()+'T04:00:00+03:00')+86400000
  timer=setTimeout(()=>{attempt=0;syncClub();schedule()},Math.max(500,t-Date.now()+500))
 }
-setInterval(()=>{if(awaitingScore()&&!document.hidden)syncClub()},30000)
+setInterval(()=>{if(recentMatchAge()&&!document.hidden)syncClub()},30000)
 syncClub();schedule()
 window.addEventListener('online',syncClub)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncClub();schedule()}})
