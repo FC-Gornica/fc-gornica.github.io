@@ -20,6 +20,7 @@ for(const [opponent,us,them] of [['МНК',0,4],['Динамит',1,3]]){
 }
 preserve(data,original)
 data.sports.results.sort((a,b)=>b.date.localeCompare(a.date))
+data.assists=original.assists||{}
 data.squad=original.squad
 if(!data.status.table||original.sports.table.date>=data.sports.table.date){
  data.sports.table=original.sports.table

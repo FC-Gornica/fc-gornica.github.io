@@ -325,12 +325,23 @@ function showNews(news){
 }
 
 // Передачи по данным клуба за зимний чемпионат 8×8. Загрузка АЛФ их не меняет.
-const clubAssists=new Map([
+const originalAssists=new Map([
  ['Шукелойть Владислав',1],
  ['Татарицкий Вадим',1],
  ['Новиков Даниил',2],
  ['Боровков Алексей',1]
 ])
+let clubAssists=new Map(originalAssists),assistVersion=''
+function updateAssists(ledger){
+ if(!ledger||JSON.stringify(ledger)===assistVersion)return
+ const totals=new Map(originalAssists)
+ for(const {entries} of Object.values(ledger)){
+  for(const [name,count] of entries)totals.set(name,(totals.get(name)||0)+count)
+ }
+ clubAssists=totals
+ assistVersion=JSON.stringify(ledger)
+ renderSquad()
+}
 let roster={"date":"2026-12-20","players":[["Ходорович Никита","gk",1,80],["Татарицкий Вадим","gk",0,80],["Талько Даниил","gk",0,0],["Кузьмич Роман","field",0,40],["Менжакин Даниил","field",0,40],["Кравчук Всеволод","field",0,80],["Шукелойть Никита","field",0,80],["Шукелойть Владислав","field",0,40],["Боднарюк Иван","field",0,80],["Подгайский Антон","field",0,0],["Торманов Ян","field",0,0],["Бутяновский Руслан","field",0,40],["Базавов Владимир","field",1,80],["Петрашко Виталий","field",0,0],["Ярохович Борис","field",0,0],["Боровков Алексей","field",0,80],["Чеславский Егор","field",1,40],["Неведомский Глеб","field",0,120],["Прима Платон","field",0,0],["Странадкин Матвей","field",0,0],["Новиков Даниил","field",0,120],["Гаврилов Артём","field",0,0],["Матсита Идимбу Пати","field",0,80],["Ярмошук Алексей","field",0,80],["Басусаби Эбенга Джонатан","field",0,80],["Кузнецов Тимофей","field",0,80],["Виговский Никита","field",0,0],["Данильчук Владислав","field",0,120],["Борисевич Матвей","field",0,80],["Кузьмич Артур","field",4,120]]}, squadFilter=0
 function updateSquad(data){
  if(!data?.players?.length||data.date<roster.date||!data.players.every(p=>Number.isInteger(p[3])))return
@@ -369,7 +380,7 @@ function renderSquad(){
 tabs('.squad-filter button',i=>{squadFilter=i;renderSquad()})
 
 
-const feeds={squad:updateSquad,sports:displaySports,report:data=>displayReport(data.report),news:showNews}
+const feeds={assists:updateAssists,squad:updateSquad,sports:displaySports,report:data=>displayReport(data.report),news:showNews}
 
 const teamPanel=$('#teamPanel')
 $('#openTeam').onclick=()=>{

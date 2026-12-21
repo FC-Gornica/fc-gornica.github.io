@@ -52,6 +52,10 @@ jobs:
         continue-on-error: true
         run: |
           node roster.mjs
+      - name: Check Telegram assists
+        if: github.event_name != 'push'
+        continue-on-error: true
+        run: node assists.mjs daily
       - name: Save daily data
         if: github.event_name != 'push'
         run: |

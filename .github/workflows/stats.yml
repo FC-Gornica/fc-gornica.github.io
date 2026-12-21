@@ -25,7 +25,7 @@ jobs:
         with:
           ref: main
           persist-credentials: false
-      - run: node stats.test.mjs
+      - run: node stats.test.mjs && node assists.test.mjs
       - id: plan
         run: node stats.mjs plan
       - if: steps.plan.outputs.check == 'yes'

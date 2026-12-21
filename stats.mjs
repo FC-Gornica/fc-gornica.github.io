@@ -1,3 +1,4 @@
+import {checkTelegram} from './assists.mjs'
 import fs from 'node:fs/promises'
 import {setTimeout as wait} from 'node:timers/promises'
 
@@ -34,6 +35,12 @@ export function apply(data,patch){
   data.squad=patch.squad.value
   changed=true
  }
+ if(patch.assists&&same(data.assists||{},patch.assists.before)){
+  const valid=Object.entries(patch.assists.value).every(([key,v])=>
+   same(data.assists?.[key],v)||data.sports.results.some(r=>r.kind==='alf'&&r.date+'|'+r.opponent===key&&
+    v.entries.every(([name])=>data.squad.players.some(p=>p[0]===name))&&v.entries.reduce((n,[,a])=>n+a,0)<=r.us))
+  if(valid){data.assists=patch.assists.value;changed=true}
+ }
  if(changed)data.sports.revision=(data.sports.revision||0)+1
  return changed
 }
@@ -66,20 +73,32 @@ async function main(mode){
   let errors=0
   do{
    const now=Date.now()
-   const [rank,roster]=await Promise.allSettled([readTable(browser,data.sports.table,true),squadFromLeague(browser)])
-   for(const r of [rank,roster])if(r.status==='rejected')console.warn(String(r.reason).slice(0,200))
+   const telegram=async()=>{
+    // Score publication can happen while this job is still running.
+    let sports=data.sports
+    if(!probe&&Date.parse(sports.lastFinal?.at)!==start){
+     const r=await fetch('https://fc-gornica.github.io/club.json?assists='+now,{signal:AbortSignal.timeout(12000)})
+     if(!r.ok)throw Error('Score lookup HTTP '+r.status)
+     sports=(await r.json()).sports
+     if(Date.parse(sports.lastFinal?.at)!==start)return data.assists||{}
+    }
+    return checkTelegram({...data,sports},2)
+   }
+   const [rank,roster,tg]=await Promise.allSettled([readTable(browser,data.sports.table,true),squadFromLeague(browser),telegram()])
+   for(const r of [rank,roster,tg])if(r.status==='rejected')console.warn(String(r.reason).slice(0,200))
    const table=rank.value,squad=roster.value
    const patch=changes(data,table,squad)
+   if(tg.value&&!same(data.assists||{},tg.value))patch.assists={before:data.assists||{},value:tg.value}
    console.log('ALF stats:',table?.rows.find(r=>r[0]==='Горница'),squad?.players.length,'players',squad?.players.reduce((s,p)=>s+p[2],0),'goals',squad?.players.reduce((s,p)=>s+p[3],0),'minutes. Changes:',Object.keys(patch))
    if(probe){
-    if(!table||!squad)throw Error('Incomplete ALF probe')
+    if(!table||!squad||!tg.value)throw Error('Incomplete ALF probe')
     return
    }
    if(Object.keys(patch).length){
     await out('patch',JSON.stringify(patch))
     return
    }
-   errors=table&&squad?0:errors+1
+   errors=table&&squad&&tg.value?0:errors+1
    if(errors>=5)throw Error('ALF temporarily unavailable')
    if(Date.now()>=start+200*minute){
     if(errors)throw Error('Incomplete ALF check')
