@@ -19,6 +19,12 @@ for(const [opponent,us,them] of [['МНК',0,4],['Динамит',1,3]]){
 }
 data.sports.results.sort((a,b)=>b.date.localeCompare(a.date))
 data.squad=original.squad
+if(!data.status.table||original.sports.table.date>=data.sports.table.date){
+ data.sports.table=original.sports.table
+ data.tableChecked=original.tableChecked
+ data.status.table=false
+}
+data.sports.revision=Math.max(original.sports.revision||0,data.sports.revision||0)+1
 const keep=new Set()
 for(const x of [...data.news.stories,...data.news.slides]){
  const path=x.src

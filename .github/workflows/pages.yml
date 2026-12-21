@@ -33,11 +33,17 @@ jobs:
         if: github.event_name != 'push'
         continue-on-error: true
         run: node archive.mjs 40
-      - name: Check ALF squad and goals
+      - name: Check ALF standings
+        id: standings
         if: github.event_name != 'push'
         continue-on-error: true
         run: |
           npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          node standings.mjs
+      - name: Check ALF squad and goals
+        if: github.event_name != 'push'
+        continue-on-error: true
+        run: |
           node roster.mjs
       - name: Save daily data
         if: github.event_name != 'push'
@@ -54,5 +60,8 @@ jobs:
           path: site
       - uses: actions/deploy-pages@v4
         id: deployment
-
-
+      - name: Report failed standings refresh
+        if: steps.standings.outcome == 'failure'
+        run: |
+          echo "::error::Таблица АЛФ не обновилась. На сайте сохранена предыдущая версия."
+          exit 1
