@@ -71,6 +71,17 @@ async function main(mode){
  const {readTable,squadFromLeague}=await import('./league-stats.mjs')
  const browser=await chromium.launch({channel:'chrome',headless:true})
  try{
+  if(probe){
+   for(const func of ['showPlan&mode=1','showResultsRank']){
+    const page=await browser.newPage()
+    try{
+     await page.goto('https://www.alfoot.net/tournaments/?func='+func+'&p=244',{waitUntil:'domcontentloaded',timeout:30000})
+     await page.locator('table').filter({hasText:/Горница/i}).first().waitFor({timeout:15000}).catch(()=>{})
+     console.log('ALF page',func,await page.title(),(await page.locator('body').innerText()).slice(0,180))
+     console.log('ALF groups',JSON.stringify(await page.evaluate(()=>Array.from(document.querySelectorAll('table')).filter(t=>/Горница/i.test(t.innerText)).map(t=>[document.body.innerText.split(t.innerText)[0].slice(-150),Array.from(t.rows,r=>Array.from(r.cells,c=>c.innerText.trim()).filter(Boolean))]))).slice(0,6000))
+    }catch(e){console.warn(e.message.slice(0,180))}finally{await page.close()}
+   }
+  }
   let errors=0
   do{
    const now=Date.now()
