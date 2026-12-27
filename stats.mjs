@@ -1,3 +1,4 @@
+import {corrected} from './club-match.mjs'
 import {checkTelegram} from './assists.mjs'
 import fs from 'node:fs/promises'
 import {setTimeout as wait} from 'node:timers/promises'
@@ -17,7 +18,7 @@ export function changes(data,table,squad){
  if(table&&!same(data.sports.table.rows,table.rows)&&played(table)>=played(data.sports.table)){
   patch.table={before:data.sports.table.rows,value:table}
  }
- if(squad&&!same(data.squad.players,squad.players)){
+ if(squad&&(!same(data.squad.players,squad.players)||!same(data.squad.leagueAt17,squad.leagueAt17))){
   patch.squad={before:data.squad.players,value:squad}
  }
  return patch
@@ -84,7 +85,7 @@ async function main(mode){
     }
     return checkTelegram({...data,sports},2)
    }
-   const [rank,roster,tg]=await Promise.allSettled([readTable(browser,data.sports.table,true),squadFromLeague(browser),telegram()])
+   const [rank,roster,tg]=await Promise.allSettled([readTable(browser,data.sports.table,true),squadFromLeague(browser).then(raw=>corrected(raw,data.squad)),telegram()])
    for(const r of [rank,roster,tg])if(r.status==='rejected')console.warn(String(r.reason).slice(0,200))
    const table=rank.value,squad=roster.value
    const patch=changes(data,table,squad)

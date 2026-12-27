@@ -331,7 +331,7 @@ const originalAssists=new Map([
  ['Новиков Даниил',2],
  ['Боровков Алексей',1]
 ])
-let clubAssists=new Map(originalAssists),assistVersion=''
+let clubAssists=new Map([["Шукелойть Владислав",1],["Татарицкий Вадим",1],["Боровков Алексей",1],["Дихтиевский",2],["Новиков Даниил",3],["Александров",1],["Кузнецов Тимофей",1],["Базавов Владимир",1],["Ходорович Никита",1]]),assistVersion=''
 function updateAssists(ledger){
  if(!ledger||JSON.stringify(ledger)===assistVersion)return
  const totals=new Map(originalAssists)
@@ -342,9 +342,9 @@ function updateAssists(ledger){
  assistVersion=JSON.stringify(ledger)
  renderSquad()
 }
-let roster={"date":"2026-12-20","players":[["Ходорович Никита","gk",1,80],["Татарицкий Вадим","gk",0,80],["Талько Даниил","gk",0,0],["Кузьмич Роман","field",0,40],["Менжакин Даниил","field",0,40],["Кравчук Всеволод","field",0,80],["Шукелойть Никита","field",0,80],["Шукелойть Владислав","field",0,40],["Боднарюк Иван","field",0,80],["Подгайский Антон","field",0,0],["Торманов Ян","field",0,0],["Бутяновский Руслан","field",0,40],["Базавов Владимир","field",1,80],["Петрашко Виталий","field",0,0],["Ярохович Борис","field",0,0],["Боровков Алексей","field",0,80],["Чеславский Егор","field",1,40],["Неведомский Глеб","field",0,120],["Прима Платон","field",0,0],["Странадкин Матвей","field",0,0],["Новиков Даниил","field",0,120],["Гаврилов Артём","field",0,0],["Матсита Идимбу Пати","field",0,80],["Ярмошук Алексей","field",0,80],["Басусаби Эбенга Джонатан","field",0,80],["Кузнецов Тимофей","field",0,80],["Виговский Никита","field",0,0],["Данильчук Владислав","field",0,120],["Борисевич Матвей","field",0,80],["Кузьмич Артур","field",4,120]]}, squadFilter=0
+let roster={"date":"2026-12-27","players":[["Ходорович Никита","gk",1,120],["Татарицкий Вадим","gk",0,120],["Талько Даниил","gk",0,0],["Кузьмич Роман","field",0,40],["Менжакин Даниил","field",0,40],["Кравчук Всеволод","field",0,80],["Шукелойть Никита","field",0,120],["Шукелойть Владислав","field",0,40],["Боднарюк Иван","field",0,120],["Подгайский Антон","field",0,0],["Торманов Ян","field",1,40],["Бутяновский Руслан","field",0,40],["Базавов Владимир","field",3,120],["Петрашко Виталий","field",0,0],["Ярохович Борис","field",0,0],["Боровков Алексей","field",0,120],["Чеславский Егор","field",1,40],["Неведомский Глеб","field",0,160],["Прима Платон","field",0,0],["Странадкин Матвей","field",0,0],["Новиков Даниил","field",2,160],["Гаврилов Артём","field",0,40],["Матсита Идимбу Пати","field",0,80],["Ярмошук Алексей","field",0,120],["Басусаби Эбенга Джонатан","field",0,80],["Кузнецов Тимофей","field",0,120],["Виговский Никита","field",1,0],["Данильчук Владислав","field",0,120],["Борисевич Матвей","field",1,120],["Кузьмич Артур","field",4,160],["Дихтиевский","field",2,null],["Александров","field",0,null],["Юров","field",1,null]]}, squadFilter=0
 function updateSquad(data){
- if(!data?.players?.length||data.date<roster.date||!data.players.every(p=>Number.isInteger(p[3])))return
+ if(!data?.players?.length||data.date<roster.date||!data.players.every(p=>p[3]===null||Number.isInteger(p[3])))return
  if(data.date===roster.date&&JSON.stringify(data.players)===JSON.stringify(roster.players))return
  roster=data
  renderSquad()
@@ -357,7 +357,7 @@ function renderSquad(){
  $('#squadCount').textContent=all.length
  $('#goalCount').textContent=all.reduce((s,p)=>s+p.g,0)
  $('#assistCount').textContent=all.reduce((s,p)=>s+p.a,0)
- $('#squadDate').textContent='АЛФ на '+roster.date.split('-').reverse().join('.')
+ $('#squadDate').textContent='Данные на '+roster.date.split('-').reverse().join('.')
  let rank=0
  $('#leaders').replaceChildren(...all.filter(p=>p.total>0).map((p,i)=>{
   if(!i||all[i-1].total!==p.total)rank=i+1
@@ -373,7 +373,7 @@ function renderSquad(){
   const tag=element('td',p.role==='gk'?'ВР':'ПЛ','role')
   tag.title=p.role==='gk'?'Вратарь':'Полевой игрок'
   tag.setAttribute('aria-label',tag.title)
-  tr.append(tag,element('td',p.name),element('td',String(p.m)),element('td',String(p.g)),element('td',String(p.a)),element('td',String(p.total),p.total?'point':''))
+  tr.append(tag,element('td',p.name),element('td',String(p.m??'—')),element('td',String(p.g)),element('td',String(p.a)),element('td',String(p.total),p.total?'point':''))
   return tr
  }))
 }

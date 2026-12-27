@@ -53,6 +53,7 @@ export function collect(data,items){
   })
   if(options.length!==1)continue
   const match=options[0],key=match.date+'|'+match.opponent
+  if(ledger[key]?.manual)continue
   if(entries.reduce((s,[,n])=>s+n,0)>match.us||ledger[key]?.id>id)continue
   if(Object.entries(ledger).some(([k,v])=>v.id===id&&k!==key))continue
   ledger[key]={id,entries}
