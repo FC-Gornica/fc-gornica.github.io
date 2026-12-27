@@ -8,27 +8,35 @@ const previous={'Базавов Владимир':1,'Ходорович Ники
 const goals={'Базавов Владимир':2,'Новиков Даниил':2,'Виговский Никита':1,'Торманов Ян':1,'Дихтиевский Валентин':2,'Юров Андрей':1}
 const excluded=new Set(['Ярохович Борис','Странадкин Матвей','Подгайский Антон','Менжакин Даниил'])
 export const activePlayers=rows=>rows.filter(([name])=>!excluded.has(name))
-const total=rows=>rows.reduce((s,p)=>s+p[2],0)
+// Club-confirmed totals through 27 December. ALF listed 17 team goals
+// but only 16 assigned to scorers. Keep both distributions separate.
+const clubGoals=name=>(previous[name]||0)+(goals[name]||0)
 export function corrected(raw,old){
  const players=structuredClone(raw.players)
  for(const name of newPlayers){
   const found=players.filter(p=>p[0].split(' ')[0]===name.split(' ')[0])
   if(found.length===1)found[0][0]=name
-  else if(!found.length)players.push([name,'field',0,null])
-  else throw Error('Ambiguous surname: '+name)
+  else if(found.length>1)throw Error('Ambiguous surname: '+name)
  }
- const count=total(players)
- // Save the league distribution at 17 goals so future goals count as deltas.
- const baseline=count===17?Object.fromEntries(players.map(([n,,g])=>[n,g])):old?.leagueAt17
- if(count>17&&!baseline){
-  if(players.some(([n,,g])=>g<((previous[n]||0)+(goals[n]||0))))throw Error('Check ALF scoring after 27 December')
-  return {...raw,players:activePlayers(players)}
+ const names=new Set(players.map(p=>p[0]))
+ const before=old?.leagueAt17||{}
+ if(!Number.isInteger(raw.goals)||raw.goals<(old?.leagueGoals??17))throw Error('Stale ALF squad')
+ // Capture corrections to the raw ledger while no subsequent goals have been scored.
+ const baseline=raw.goals===17?{...before,...Object.fromEntries(players.map(([n,,g])=>[n,g]))}:before
+ if(!Object.keys(baseline).length)throw Error('Missing second-stage reference')
+ for(const [name,role,,minutes] of old?.players||[]){
+  if(!names.has(name))players.push([name,role,baseline[name]||0,minutes])
  }
- for(const p of players){
-  const n=p[0]
-  p[2]=(previous[n]||0)+(goals[n]||0)+(count>17?p[2]-(baseline[n]||0):0)
-  if(p[2]<0)throw Error('ALF changed historical scoring')
+ const rows=activePlayers(players)
+ const saved=new Map(old?.players.map(p=>[p[0],p[2]])||[])
+ const extra=rows.map(([n,,g])=>Math.max(0,g-(baseline[n]||0)))
+ const budget=raw.goals-17
+ const disputed=extra.reduce((s,n)=>s+n,0)>budget
+ for(const [i,p] of rows.entries()){
+  const name=p[0]
+  p[2]=disputed||!names.has(name)?saved.get(name)??clubGoals(name):clubGoals(name)+extra[i]
  }
- if(total(players)!==Math.max(17,count))throw Error('Incomplete squad for corrected match')
- return {date:raw.date<'2026-12-27'?'2026-12-27':raw.date,players:activePlayers(players),...(baseline?{leagueAt17:baseline}:{})}
+ if(disputed)console.warn('ALF corrections exceed new team goals. Retaining last confirmed scorers.')
+ if(rows.reduce((s,p)=>s+p[2],0)>raw.goals)throw Error('Unconfirmed ALF totals')
+ return {date:raw.date,players:rows,leagueAt17:baseline,leagueGoals:raw.goals}
 }

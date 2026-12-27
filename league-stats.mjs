@@ -79,13 +79,12 @@ export async function squadFromLeague(browser){
    }
    return {count,goals,players}
   })
-  if(process.env.PROBE==='true'){
-   console.log('ALF roster',JSON.stringify(data))
-   console.log('ALF sections',await page.evaluate(()=>JSON.stringify([document.body.innerText.match(/.{0,30}(?:этап|заявке|голов|игроков).{0,55}/gi),Array.from(document.querySelectorAll('table caption'),e=>e.innerText)])))
-  }
   const {count,goals,players}=data
-  if(!count||count!==players.length||count>100||players.reduce((s,p)=>s+p[2],0)!==goals||
-    players.some(([n])=>!/^[-\p{L}’' ]{3,70}$/u.test(n))||new Set(players.map(p=>p[0])).size!==count)throw Error('Incomplete squad')
-  return {date:new Date(Date.now()+10800000).toISOString().slice(0,10),players}
+  // The totals include former players and goals without an assigned scorer.
+  if(!count||count>players.length||players.length>100||!Number.isInteger(goals)||
+    players.some(([n])=>!/^[-\p{L}’' ]{3,70}$/u.test(n))||new Set(players.map(p=>p[0])).size!==players.length)
+    throw Error('Incomplete squad')
+  if(process.env.PROBE==='true')console.log('ALF roster totals',count,players.length,goals)
+  return {date:new Date(Date.now()+10800000).toISOString().slice(0,10),players,goals}
  }finally{await page.close()}
 }

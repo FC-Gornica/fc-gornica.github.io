@@ -18,7 +18,7 @@ export function changes(data,table,squad){
  if(table&&(!same(data.sports.table.rows,table.rows)||!same(data.sports.table.places,table.places)||data.sports.table.group!==table.group)&&((table.stage||1)>(data.sports.table.stage||1)||((table.stage||1)===(data.sports.table.stage||1)&&played(table)>=played(data.sports.table)))){
   patch.table={before:data.sports.table.rows,value:table}
  }
- if(squad&&(!same(data.squad.players,squad.players)||!same(data.squad.leagueAt17,squad.leagueAt17))){
+ if(squad&&(data.squad.leagueGoals!==squad.leagueGoals||!same(data.squad.players,squad.players)||!same(data.squad.leagueAt17,squad.leagueAt17))){
   patch.squad={before:data.squad.players,value:squad}
  }
  return patch
