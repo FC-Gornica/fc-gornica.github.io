@@ -1,51 +1,54 @@
 import assert from 'node:assert/strict'
-export async function readTable(browser,previous,fast=false){
-const urls=['https://www.alfoot.net/tournaments/?func=showResultsRank&p=244','https://www.alfoot.net/tournaments/?func=showPlan&mode=1&p=244']
-
-const clean=s=>s.replace(/^(ФК|FC)\s+/i,'').replace(/[«»"]/g,'').trim()
-function parse(matrix){
- const rows=[]
- for(const cells of matrix){
-  const pos=cells.findIndex(v=>/^\d+\.?$/.test(v))
-  if(pos<0||pos>1||parseInt(cells[pos])!==rows.length+1)continue
-  const name=clean(cells[pos+1]||'')
-  const nums=cells.slice(pos+2)
-  if(!name||!/[а-яёa-z]/i.test(name)||nums.length<3)continue
-  const values=[nums[0],nums[1],nums.at(-1)]
-  if(!values.every(v=>/^\d+$/.test(v)))continue
+const clean=s=>s.replace(/^(ФК|FC)\s+[«"](.+)[»"]$/i,'$2').trim()
+export function parseGroup(heading,matrix,previous){
+ const match=heading.trim().match(/Лига\s+(\d+)\s*[·\-–]\s*Группа\s+([a-zа-яё\d]+)$/i)
+ assert.ok(match,'Missing league group')
+ const group='2-й этап · Лига '+match[1]+' · Группа '+match[2].toUpperCase()
+ const [header,...body]=matrix
+ assert.ok(header[1]?.toLowerCase()==='команда'&&header[2]==='И'&&header[3]==='В'&&header.at(-1)==='О')
+ const rows=body.map((cells,i)=>{
+  assert.equal(cells.length,header.length)
+  assert.ok(cells[0].replace(/\.$/,'')===String(i+1)||(i>0&&/^[-–—]$/.test(cells[0])))
+  const values=[cells[2],cells[3],cells.at(-1)]
+  assert.ok(values.every(v=>/^\d+$/.test(v)))
   const [played,wins,points]=values.map(Number)
   assert.ok(wins<=played&&points<=3*played)
-  rows.push([name,played,wins,points])
- }
- assert.equal(rows.length,previous.rows.length)
- for(const [name] of previous.rows)assert.equal(rows.filter(r=>r[0]===name).length,1)
- return rows
+  return [clean(cells[1]),played,wins,points]
+ })
+ assert.ok(rows.length>=2&&new Set(rows.map(r=>r[0])).size===rows.length)
+ const club=rows.find(r=>r[0]==='Горница')
+ assert.ok(club)
+ if(previous.group===group){
+  assert.equal(rows.length,previous.rows.length)
+  assert.ok(club[1]>=previous.rows.find(r=>r[0]==='Горница')[1])
+ }else if(previous.stage===2)throw Error('Different second-stage group')
+ return {stage:2,group,rows,places:body.map(r=>r[0].replace(/^[-–—]$/,"—"))}
 }
-let table
- for(const url of (fast?[urls[0]]:[...urls,urls[0]])){
+export async function readTable(browser,previous,fast=false){
+ for(const func of ['showResultsRank','showPlan&mode=1']){
+  const url='https://www.alfoot.net/tournaments/?func='+func+'&p=244'
   const page=await browser.newPage()
   try{
    await page.goto(url,{waitUntil:'domcontentloaded',timeout:30000})
    await page.locator('table').filter({hasText:/Горница/i}).first().waitFor({state:'attached',timeout:18000})
-   const matrices=await page.evaluate(()=>Array.from(document.querySelectorAll('table'))
-    .filter(t=>/Горница/i.test(t.innerText)&&/Маланка/i.test(t.innerText))
-    .map(t=>Array.from(t.rows,r=>Array.from(r.cells,c=>c.innerText.trim().replace(/\s+/g,' ')).filter(Boolean))))
-   if(!fast)console.log('ALF source',url,JSON.stringify(matrices).slice(0,1200))
-   for(const matrix of matrices){
+   const matrices=await page.evaluate(()=>{
+    const text=document.body.innerText
+    return Array.from(document.querySelectorAll('table')).filter(t=>/Горница/i.test(t.innerText))
+     .map(t=>[text.split(t.innerText)[0].slice(-150),Array.from(t.rows,r=>Array.from(r.cells,c=>c.innerText.trim().replace(/\s+/g,' ')).filter(Boolean))])
+   })
+   for(const [heading,matrix] of matrices){
     try{
-     const rows=parse(matrix)
-     table={group:previous.group,url,date:new Date(Date.now()+10800000).toISOString().slice(0,10),rows}
-     break
+     const table={...parseGroup(heading,matrix,previous),url,date:new Date(Date.now()+10800000).toISOString().slice(0,10)}
+     if(!fast||process.env.PROBE==='true')console.log('ALF standings',JSON.stringify(table))
+     return table
     }catch(e){console.warn('Invalid group:',e.message)}
    }
-   if(table)break
   }catch(e){console.warn('ALF request:',e.message.slice(0,250))}
   finally{await page.close()}
  }
-
-if(!table)throw Error('Не удалось подтвердить таблицу АЛФ. Сохранены предыдущие данные.')
-return table
+ throw Error('Не удалось подтвердить таблицу АЛФ. Сохранены предыдущие данные.')
 }
+
 export async function squadFromLeague(browser){
  const page=await browser.newPage()
  try{

@@ -22,23 +22,31 @@ function scheduleSlide(){
 tabs('.controls button',i=>{slide(i);scheduleSlide()})
 document.addEventListener('visibilitychange',scheduleSlide)
 let football={
-  "fixtures": [
-    {
-      "at": "2026-12-22T22:15:00+03:00",
-      "opponent": "Минск",
-      "home": false,
-      "venue": "Футбольный манеж (поле 3)",
-      "url": "https://t.me/ALFMinsk/5900"
-    }
-  ],
+  "fixtures": [],
   "results": [
+    {
+      "date": "2026-12-27",
+      "opponent": "Фаворит-Нафтан",
+      "kind": "alf",
+      "us": 9,
+      "them": 0,
+      "url": "https://www.alfoot.net/tournaments/?func=showPlan&mode=1&p=244"
+    },
+    {
+      "date": "2026-12-22",
+      "opponent": "Минск",
+      "kind": "alf",
+      "us": 1,
+      "them": 2,
+      "url": "https://www.alfoot.net/tournaments/?func=showPlan&mode=1&p=244"
+    },
     {
       "date": "2026-12-13",
       "opponent": "Маланка",
+      "kind": "alf",
       "us": 3,
       "them": 2,
-      "url": "https://www.alfoot.net/tournaments/?func=showPlan&mode=1&p=244",
-      "kind": "alf"
+      "url": "https://www.alfoot.net/tournaments/?func=showPlan&mode=1&p=244"
     },
     {
       "date": "2026-12-13",
@@ -59,18 +67,18 @@ let football={
     {
       "date": "2026-12-04",
       "opponent": "Минрайтеплосеть",
+      "kind": "alf",
       "us": 3,
       "them": 5,
-      "url": "https://www.alfoot.net/tournaments/?func=showPlan&mode=1&p=244",
-      "kind": "alf"
+      "url": "https://www.alfoot.net/tournaments/?func=showPlan&mode=1&p=244"
     },
     {
       "date": "2026-11-20",
       "opponent": "Маяк",
+      "kind": "alf",
       "us": 2,
       "them": 3,
-      "url": "https://www.alfoot.net/tournaments/?func=showPlan&mode=1&p=244",
-      "kind": "alf"
+      "url": "https://www.alfoot.net/tournaments/?func=showPlan&mode=1&p=244"
     },
     {
       "date": "2026-11-15",
@@ -88,52 +96,70 @@ let football={
     }
   ],
   "table": {
-    "date": "2026-12-20",
-    "group": "Группа E",
-    "url": "https://www.alfoot.net/tournaments/?func=showResultsRank&p=244",
+    "stage": 2,
+    "group": "2-й этап · Лига 3 · Группа C",
     "rows": [
       [
-        "Минрайтеплосеть",
-        3,
-        3,
-        9
-      ],
-      [
-        "Маяк",
-        4,
-        2,
-        6
-      ],
-      [
-        "Минск",
-        3,
-        1,
-        3
-      ],
-      [
         "Горница",
-        3,
+        1,
         1,
         3
       ],
       [
-        "Маланка",
-        3,
+        "Большевик",
+        0,
+        0,
+        0
+      ],
+      [
+        "Минские Волки",
+        0,
+        0,
+        0
+      ],
+      [
+        "ФК Хуажень",
+        0,
+        0,
+        0
+      ],
+      [
+        "Фаворит-Нафтан",
         1,
-        3
+        0,
+        0
       ]
+    ],
+    "url": "https://www.alfoot.net/tournaments/?func=showResultsRank&p=244",
+    "date": "2026-12-27",
+    "places": [
+      "1",
+      "2",
+      "—",
+      "—",
+      "5"
     ]
   },
-  "checked": 1797787516057,
-  "ALFMinsk": 5930,
-  "fcgornica": 2939,
+  "checked": 1798333285492,
+  "ALFMinsk": 5973,
+  "fcgornica": 2968,
   "channels": [
     true,
     true
   ],
-  "league": false,
-  "revision": 7,
-  "reviewed": 1797770632218
+  "league": true,
+  "revision": 35,
+  "reviewed": 1797770632218,
+  "awaiting": [],
+  "lastFinal": {
+    "date": "2026-12-27",
+    "opponent": "Фаворит-Нафтан",
+    "kind": "alf",
+    "us": 9,
+    "them": 0,
+    "url": "https://www.alfoot.net/tournaments/?func=showPlan&mode=1&p=244",
+    "at": "2026-12-27T20:00:00+03:00"
+  }
 }
 let selected=0,revision=-1,active
 const dateRu=(date,opts)=>new Date(date).toLocaleDateString('ru-RU',{timeZone:'Europe/Minsk',...opts})
@@ -165,7 +191,7 @@ function standings(){
  $('#table .meta').replaceChildren('АЛФ 8×8 · '+t.group,link)
  $('tbody').replaceChildren(...t.rows.map(([n,...stats],i)=>{
   const ours=/Горница/i.test(n),tr=element('tr','',ours?'us':'')
-  tr.append(...[i+1,ours?'Горница':n,...stats].map(v=>element('td',String(v))))
+  tr.append(...[t.places?.[i]??i+1,ours?'Горница':n,...stats].map(v=>element('td',String(v))))
   return tr
  }))
 }
@@ -331,7 +357,7 @@ const originalAssists=new Map([
  ['Новиков Даниил',2],
  ['Боровков Алексей',1]
 ])
-let clubAssists=new Map([["Шукелойть Владислав",1],["Татарицкий Вадим",1],["Боровков Алексей",1],["Дихтиевский",2],["Новиков Даниил",3],["Александров",1],["Кузнецов Тимофей",1],["Базавов Владимир",1],["Ходорович Никита",1]]),assistVersion=''
+let clubAssists=new Map([["Шукелойть Владислав",1],["Татарицкий Вадим",1],["Боровков Алексей",1],["Дихтиевский Валентин",2],["Новиков Даниил",3],["Александров Артем",1],["Кузнецов Тимофей",1],["Базавов Владимир",1],["Ходорович Никита",1]]),assistVersion=''
 function updateAssists(ledger){
  if(!ledger||JSON.stringify(ledger)===assistVersion)return
  const totals=new Map(originalAssists)
@@ -342,7 +368,7 @@ function updateAssists(ledger){
  assistVersion=JSON.stringify(ledger)
  renderSquad()
 }
-let roster={"date":"2026-12-27","players":[["Ходорович Никита","gk",1,120],["Татарицкий Вадим","gk",0,120],["Талько Даниил","gk",0,0],["Кузьмич Роман","field",0,40],["Менжакин Даниил","field",0,40],["Кравчук Всеволод","field",0,80],["Шукелойть Никита","field",0,120],["Шукелойть Владислав","field",0,40],["Боднарюк Иван","field",0,120],["Подгайский Антон","field",0,0],["Торманов Ян","field",1,40],["Бутяновский Руслан","field",0,40],["Базавов Владимир","field",3,120],["Петрашко Виталий","field",0,0],["Ярохович Борис","field",0,0],["Боровков Алексей","field",0,120],["Чеславский Егор","field",1,40],["Неведомский Глеб","field",0,160],["Прима Платон","field",0,0],["Странадкин Матвей","field",0,0],["Новиков Даниил","field",2,160],["Гаврилов Артём","field",0,40],["Матсита Идимбу Пати","field",0,80],["Ярмошук Алексей","field",0,120],["Басусаби Эбенга Джонатан","field",0,80],["Кузнецов Тимофей","field",0,120],["Виговский Никита","field",1,0],["Данильчук Владислав","field",0,120],["Борисевич Матвей","field",1,120],["Кузьмич Артур","field",4,160],["Дихтиевский","field",2,null],["Александров","field",0,null],["Юров","field",1,null]]}, squadFilter=0
+let roster={"date":"2026-12-27","players":[["Ходорович Никита","gk",1,120],["Татарицкий Вадим","gk",0,120],["Талько Даниил","gk",0,0],["Кузьмич Роман","field",0,40],["Кравчук Всеволод","field",0,80],["Шукелойть Никита","field",0,120],["Шукелойть Владислав","field",0,40],["Боднарюк Иван","field",0,120],["Торманов Ян","field",1,40],["Бутяновский Руслан","field",0,40],["Базавов Владимир","field",3,120],["Петрашко Виталий","field",0,0],["Боровков Алексей","field",0,120],["Чеславский Егор","field",1,40],["Неведомский Глеб","field",0,160],["Прима Платон","field",0,0],["Новиков Даниил","field",2,160],["Гаврилов Артём","field",0,40],["Матсита Идимбу Пати","field",0,80],["Ярмошук Алексей","field",0,120],["Басусаби Эбенга Джонатан","field",0,80],["Кузнецов Тимофей","field",0,120],["Виговский Никита","field",1,0],["Данильчук Владислав","field",0,120],["Борисевич Матвей","field",1,120],["Кузьмич Артур","field",4,160],["Дихтиевский Валентин","field",2,null],["Александров Артем","field",0,null],["Юров Андрей","field",1,null]]}, squadFilter=0
 function updateSquad(data){
  if(!data?.players?.length||data.date<roster.date||!data.players.every(p=>p[3]===null||Number.isInteger(p[3])))return
  if(data.date===roster.date&&JSON.stringify(data.players)===JSON.stringify(roster.players))return

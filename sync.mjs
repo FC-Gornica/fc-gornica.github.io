@@ -22,7 +22,7 @@ preserve(data,original)
 data.sports.results.sort((a,b)=>b.date.localeCompare(a.date))
 data.assists=original.assists||{}
 data.squad=original.squad
-if(!data.status.table||original.sports.table.date>=data.sports.table.date){
+if((original.sports.table.stage||1)>(data.sports.table.stage||1)||!data.status.table||original.sports.table.date>=data.sports.table.date){
  data.sports.table=original.sports.table
  data.tableChecked=original.tableChecked
  data.status.table=false
